@@ -243,14 +243,14 @@ function ringArc(g,cx,cy,r,progress,p,weight){
  if(progress>0){g.strokeStyle=p.fill;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+2*Math.PI*progress/100);g.stroke()}
 }
 function drawStoryPhoto(g,img,p){
- // Smaller lower-right image, unobtrusive shadows, seamless feathering.
- const layer=el('canvas');layer.width=ST_W;layer.height=ST_H;const l=layer.getContext('2d');
- const h=1160,w=h*img.naturalWidth/img.naturalHeight,x=ST_W-w+245,y=ST_H-h+75;
- l.drawImage(img,x,y,w,h);l.globalCompositeOperation='destination-in';
- let grad=l.createLinearGradient(655,0,940,0);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,1)');l.fillStyle=grad;l.fillRect(0,0,ST_W,ST_H);
- grad=l.createLinearGradient(0,y,0,y+360);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,1)');l.fillStyle=grad;l.fillRect(0,0,ST_W,ST_H);
- grad=l.createLinearGradient(0,ST_H-255,0,ST_H);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(1,'rgba(0,0,0,.2)');l.fillStyle=grad;l.fillRect(0,0,ST_W,ST_H);
- g.fillStyle=p.bg;g.fillRect(0,0,ST_W,ST_H);g.globalAlpha=.96;g.drawImage(layer,0,0);g.globalAlpha=1;
+ g.fillStyle=p.bg;g.fillRect(0,0,ST_W,ST_H);
+ {
+  // Soft daylight across paper from an off-canvas window, no literal objects.
+  g.save();
+  let halo=g.createRadialGradient(980,1350,40,795,1210,780);
+  halo.addColorStop(0,p.soft);halo.addColorStop(1,p.bg+'00');g.fillStyle=halo;g.globalAlpha=.72;g.fillRect(0,0,ST_W,ST_H);
+  if('filter' in g){g.globalAlpha=.12;g.fillStyle=p.accent;g.filter='blur(36px)';g.beginPath();g.moveTo(1170,1030);g.lineTo(1220,1190);g.lineTo(580,1920);g.lineTo(400,1920);g.closePath();g.fill();}g.restore();
+ }
 }
 const storyPhotos=new Map();
 async function storyAssets(theme){
@@ -291,16 +291,16 @@ function storyCanvas(habits,theme,{showSummary=true,showCounts=true}={},img){
   const h=habits[i],yy=Math.round(start+i*step),pct=Math.min(100,Math.round(h.days.length*100/h.target)),extra=Math.max(0,h.days.length-h.target);
   const radius=count<=2?39:27,cx=99+radius,cy=yy+radius+6;ringArc(g,cx,cy,radius,pct,colors,count<=2?7:5);
   if(pct===100){g.strokeStyle=colors.accent;g.lineWidth=4;g.beginPath();g.moveTo(cx-10,cy);g.lineTo(cx-2,cy+8);g.lineTo(cx+12,cy-8);g.stroke()}
-  const maxW=count<=2?495:535,nameX=count<=2?202:176,nameY=yy+2,metaRoom=showCounts?32:8;
+  const maxW=count<=2?750:790,nameX=count<=2?202:176,nameY=yy+2,metaRoom=showCounts?32:8;
   const fitted=fitStoryName(g,h.name,maxW,step-metaRoom-12,count===1?52:count<=3?41:34);
   for(let n=0;n<fitted.lines.length;n++)textAt(g,fitted.lines[n],nameX,nameY+n*fitted.lh,fitted.font,colors.ink,700);
   if(showCounts){
    const metaY=Math.min(yy+step-34,nameY+fitted.lines.length*fitted.lh+(count<4?14:5));
    const countText=Math.min(h.days.length,h.target)+' из '+h.target+' дней'+(extra?'  ·  +'+extra:'');
    textAt(g,countText,nameX,metaY,count<4?30:24,colors.muted);
-   textAt(g,pct+'%',700,metaY-1,count<4?33:28,colors.accent,700,'right');
+   textAt(g,pct+'%',985,metaY-1,count<4?33:28,colors.accent,700,'right');
   }
-  if(i<count-1){g.fillStyle=colors.line;g.fillRect(nameX,yy+step-6,710-nameX,1)}
+  if(i<count-1){g.fillStyle=colors.line;g.fillRect(nameX,yy+step-6,985-nameX,1)}
  }
  textAt(g,'by nastya.',95,1540,51,colors.signature,400,'left','Nastya Signature');
  textAt(g,'@simplynastia',95,1611,27,colors.accent);
