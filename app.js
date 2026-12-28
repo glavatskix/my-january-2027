@@ -18,6 +18,7 @@ try{state=M.load(localStorage)}catch(e){state=M.blank();storageOk=false;readErro
 function commit(next,{restore=false}={}){state=next;try{if(readError&&!restore)throw Error('Recovery required');M.save(localStorage,state);readError=false;storageOk=true;$('storage-warning').hidden=true}catch(e){storageOk=false;$('storage-warning').hidden=false;$('storage-warning').textContent=readError?'Сохранённые данные не удалось прочитать. Они не перезаписываются. Восстанови резервную копию в настройках.':'Не удалось сохранить данные. Перед закрытием сохрани резервную копию.'}render()}
 function isFuture(d){return new Date(2027,0,d)>new Date()}
 function render(){
+ if($('backup-text').open)refreshBackup();
  $('future-note').hidden=!isFuture(day)||new Date().getFullYear()<2027;
  document.documentElement.dataset.theme=state.theme;document.querySelector('meta[name=theme-color]').content=palettes[state.theme].accent;
  const phase=M.dateStatus();$('phase').hidden=phase.startsWith('Сегодня');$('phase').textContent=phase==='До начала января'?'Настрой привычки сейчас. Отметки откроются 1 января.':phase==='Итоги января'?'Январь завершён · отметки и итоги доступны':'';
@@ -158,7 +159,7 @@ $('delete-habit').addEventListener('click',()=>{
   showToast('Привычка удалена');
  });
 });
-for(const [id,n] of [['target-minus',-1],['target-plus',1]])$(id).addEventListener('click',()=>{$('habit-target').value=Math.min(31,Math.max(1,(Number($('habit-target').value)||1)+n))});
+for(const [id,n] of [['target-minus',-1],['target-plus',1]])$(id).addEventListener('click',()=>{$('habit-target').value=Math.min(31,Math.max(1,(n>0?Math.floor:Math.ceil)(Number($('habit-target').value)||1)+n))});
 $('prev-day').addEventListener('click',()=>{day=Math.max(1,day-1);autoDay=false;render()});$('next-day').addEventListener('click',()=>{day=Math.min(31,day+1);autoDay=false;render()});
 $('calendar-habit').addEventListener('change',e=>{active=e.target.value;renderCalendar()});
 for(const b of document.querySelectorAll('.close-modal'))b.addEventListener('click',()=>b.closest('dialog').close());
@@ -166,8 +167,28 @@ function themeButtons(){const wrap=$('themes');wrap.replaceChildren();for(const 
 $('settings-btn').addEventListener('click',()=>{themeButtons();$('settings-msg').textContent='';$('settings-dialog').showModal()});
 function saveBlob(blob,name){const a=el('a');const url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $('export-btn').addEventListener('click',()=>{saveBlob(new Blob([JSON.stringify(M.validate(state),null,2)],{type:'application/json'}),'moi-yanvar-2027-backup.json');$('settings-msg').textContent='Резервная копия готова. Сохрани файл в удобном месте.'});
+function refreshBackup(){
+ $('copy-status').textContent='';
+ $('backup-json').value=$('backup-text').open?JSON.stringify(M.validate(state),null,2):'';
+}
+$('backup-text').addEventListener('toggle',refreshBackup);
+$('settings-dialog').addEventListener('close',()=>{$('backup-text').open=false;refreshBackup()});
+$('copy-json').addEventListener('click',async()=>{
+ refreshBackup();
+ const field=$('backup-json');
+ try{
+  await navigator.clipboard.writeText(field.value);
+  $('copy-status').textContent='Текст скопирован.';
+ }catch{
+  field.focus();field.select();field.setSelectionRange(0,field.value.length);
+  $('copy-status').textContent='Выбери «Скопировать» в меню выделенного текста.';
+ }
+});
 $('import-btn').addEventListener('click',()=>$('import-file').click());
-$('import-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>100000)throw Error('Файл слишком большой.');const next=M.validate(JSON.parse(await f.text()));askInside($('import-btn'),'Восстановить данные?','Привычки, отметки и тема из файла заменят текущие данные.','Восстановить',()=>{commit(next,{restore:true});themeButtons();$('settings-msg').textContent=storageOk?'Данные восстановлены.':'Данные открыты, но сохранить их на этом устройстве не удалось.'});}catch(e){$('settings-msg').textContent='Не удалось восстановить: '+e.message}});
+$('import-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>100000)throw Error('Файл слишком большой.');const next=M.validate(JSON.parse(await f.text()));
+ const names=next.habits.map(h=>normalized(h.name));
+ if(new Set(names).size!==names.length)throw Error('В файле повторяются названия привычек. Переименуй повторы в копии файла и попробуй снова.');
+ askInside($('import-btn'),'Восстановить данные?','Привычки, отметки и тема из файла заменят текущие данные.','Восстановить',()=>{commit(next,{restore:true});themeButtons();$('settings-msg').textContent=storageOk?'Данные восстановлены.':'Данные открыты, но сохранить их на этом устройстве не удалось.'});}catch(e){$('settings-msg').textContent='Не удалось восстановить: '+e.message}});
 const storyMax=5;let storyRevision=0;
 function updateStorySelection(){
  const boxes=[...$('story-selection').querySelectorAll('input[type=checkbox]')],n=boxes.filter(b=>b.checked).length;
@@ -207,7 +228,15 @@ function fitStoryName(g,name,maxW,maxH,initial){
   const lines=splitStoryLines(g,name,maxW),lh=Math.ceil(font*1.12);
   if(lines.length*lh<=maxH&&lines.every(t=>g.measureText(t).width<=maxW))return {lines,font,lh};
  }
- storyFont(g,17,700);return {lines:splitStoryLines(g,name,maxW),font:17,lh:19};
+ const font=14,lh=16;
+ storyFont(g,font,700);
+ const lines=splitStoryLines(g,name,maxW).slice(0,Math.floor(maxH/lh));
+ if(lines.length){
+  const i=lines.length-1,chars=Array.from(lines[i]);
+  while(chars.length&&g.measureText(chars.join('')+'…').width>maxW)chars.pop();
+  lines[i]=chars.join('')+'…';
+ }
+ return {lines,font,lh};
 }
 function ringArc(g,cx,cy,r,progress,p,weight){
  g.strokeStyle=p.track;g.lineWidth=weight;g.lineCap='round';g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();
@@ -236,7 +265,7 @@ function storyCanvas(habits,theme,{showSummary=true,showCounts=true}={},img){
  if(!habits.length||habits.length>storyMax)throw Error('Выбери от одной до пяти привычек.');
  const colors=palettes[theme],c=el('canvas');c.width=ST_W;c.height=ST_H;const g=c.getContext('2d'),p=M.progress({habits});
  drawStoryPhoto(g,img,colors);
- const lastMarked=Math.max(0,...habits.flatMap(h=>h.days));const label=lastMarked<=day?'На '+day+' января':'Мои отметки';
+ const lastMarked=Math.max(0,...habits.flatMap(h=>h.days));const label=new Date().getFullYear()<2027?'Мои планы на январь':lastMarked<=day?'На '+day+' января':'Мои отметки';
  textAt(g,label,94,261,27,colors.accent,700);
  textAt(g,'2027',985,261,28,colors.ink,700,'right');
  g.fillStyle=colors.line;g.fillRect(94,314,891,1.5);
@@ -295,6 +324,16 @@ function refreshAtMidnight(){
 refreshAtMidnight();
 // On a new day, return to today only when the viewer has not manually selected another date.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const now=new Date().toDateString();if(now!==lastLocalDate){lastLocalDate=now;if(autoDay)day=M.today();render()}}});
-window.addEventListener('storage',e=>{if(e.key===M.key){try{state=M.load(localStorage);render()}catch{}}});
+window.addEventListener('storage',e=>{try{
+ if(e.storageArea!==localStorage||(e.key!==null&&e.key!==M.key))return;
+ state=M.load(localStorage);
+ readError=false;storageOk=true;$('storage-warning').hidden=true;
+ if(!state.habits.length&&$('habit-dialog').open)$('habit-dialog').close();
+ render();
+ }catch{
+ readError=true;storageOk=false;
+ $('storage-warning').textContent='Не удалось прочитать изменения. Сохрани резервную копию перед восстановлением.';
+ $('storage-warning').hidden=false;
+ }});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>{});
 render();

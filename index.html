@@ -2,12 +2,12 @@
 <html lang="ru" data-theme="cherry">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#78213F"><meta name="color-scheme" content="light">
+<meta name="theme-color" content="#851D43"><meta name="color-scheme" content="light">
 <meta name="description" content="Мой январь 2027 — Мой трекер привычек.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Мой январь">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self'">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css?v=9.4.0"><title>Мой январь 2027</title>
+<link rel="stylesheet" href="./style.css?v=9.4.1"><title>Мой январь 2027</title>
 </head>
 <body>
 <main class="shell">
@@ -65,15 +65,22 @@
 <p class="note">Цветовая тема</p><div class="themes" id="themes" role="group" aria-label="Цветовая тема"></div>
 <div class="separator"></div><h3>Твои данные</h3><p class="note">Хранятся на устройстве. При смене телефона или очистке браузера понадобится резервная копия.</p>
 <button class="outline full" id="export-btn">Сохранить резервную копию</button><button class="outline full" id="import-btn">Восстановить из файла</button><input id="import-file" type="file" accept=".json,application/json" hidden>
+<details id="backup-text"><summary>Если файл не скачивается</summary>
+<label for="backup-json">Резервная копия JSON</label>
+<p class="note">Скопируй текст целиком и сохрани на устройстве в текстовом файле с расширением .json. В нём есть твои привычки и отметки.</p>
+<textarea id="backup-json" rows="4" readonly spellcheck="false" style="box-sizing:border-box;width:100%;font-size:16px"></textarea>
+<button type="button" class="outline full" id="copy-json">Скопировать JSON</button>
+<p class="note" role="status" id="copy-status"></p></details>
 <div id="settings-msg" class="note" role="status"></div>
 <details><summary>Как добавить на главный экран</summary>
 <p class="note"><strong>iPhone · Safari</strong><br>Открой ссылку в Safari. Нажми «Поделиться» → «На экран Домой». Если есть переключатель «Открывать как веб-приложение», включи его. Нажми «Добавить».</p>
 <p class="note"><strong>Android · Chrome</strong><br>Открой ссылку в Chrome. В меню ⋮ выбери «Добавить на главный экран», затем «Установить» или «Создать ярлык».</p>
 <p class="note">Из Telegram или Instagram сначала открой ссылку во внешнем браузере.</p>
 <p class="note">У браузера и приложения на главном экране могут быть разные хранилища. Перед переносом нажми «Сохранить резервную копию» там, где видны твои отметки. Открой приложение с главного экрана. Если данных нет, в настройках выбери «Восстановить из файла», укажи сохранённый JSON и подтверди замену. Восстановление заменяет текущие записи и тему.</p></details>
+<small class="note">Версия 9.4.1</small>
 <p class="note privacy">Названия привычек, цели и отметки не передаются в интернет. Аналитики и сторонних трекеров нет.</p>
 </dialog>
 <dialog id="story-dialog" aria-labelledby="story-heading"><div class="modal-head"><h2 id="story-heading">Карточка для сторис</h2><button class="icon-btn close-modal" type="button" aria-label="Закрыть">×</button></div><p class="note">Выбери от одной до пяти привычек, которые хочешь показать на красивой картинке с прогрессом. Сохрани её в Фото, если захочешь поделиться. Ничего не публикуется автоматически.</p><div id="story-selection"></div><div class="story-options"><label><input id="story-summary" type="checkbox" checked> Общий прогресс выбранных привычек</label><label><input id="story-counts" type="checkbox" checked> Числа и проценты</label></div><button class="primary" id="create-story">Создать карточку</button><div id="story-output" hidden><img id="story-image" alt="Карточка выбранных итогов"><button class="outline full" id="save-story">Сохранить изображение</button><p class="note">На iPhone можно также удержать изображение и сохранить в Фото.</p></div><p class="note" id="story-msg" role="status"></p></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./model.js?v=9.4.0"></script><script src="./app.js?v=9.4.0"></script>
+<script src="./model.js?v=9.4.1"></script><script src="./app.js?v=9.4.1"></script>
 </body></html>
